@@ -22,6 +22,11 @@ if is_linux || is_windows; then
   build_and_install "nv-codec-headers" make --prefix="$sysroot_dir"
 fi
 
+if is_windows; then
+  build_and_install "zlib" cmake -G "Visual Studio 17 2022" -A x64 -DCMAKE_INSTALL_PREFIX="$sysroot_dir" -DZLIB_BUILD_EXAMPLES=OFF
+  cp "$sysroot_dir/lib/zlibstatic.lib" "$sysroot_dir/lib/z.lib"
+fi
+
 arch_builds=("default")
 
 if is_android; then
@@ -79,7 +84,6 @@ for arch in "${arch_builds[@]}"; do
         --cpu=$(normalize_arch "$arch" "cpu") \
         --extra-ldflags='$(android_tool builtins "$arch") -nostdlib -lc -lm -ldl -pthread' \
         --disable-x86asm \
-        --disable-zlib \
         $(if [[ "$arch" == "x86" || "$arch" == "x86_64" ]]; then echo "--disable-asm"; fi) \
         $(if [[ "$arch" == "arm64-v8a" || "$arch" == "armv7-a" ]]; then echo "--enable-neon"; fi)" \
     --linux-windows="--enable-ffnvcodec \
@@ -91,8 +95,13 @@ for arch in "${arch_builds[@]}"; do
         --enable-hwaccel=mpeg4_nvdec" \
     --linux-macos-android="--extra-cflags='-fvisibility=hidden -ffunction-sections -fdata-sections -O2 -fomit-frame-pointer $(if is_macos; then echo -fno-common; fi)'" \
     --disable-programs --disable-doc \
-    --disable-network --disable-everything \
+    --enable-network --disable-everything \
     --enable-runtime-cpudetect --enable-protocol=file \
+    --enable-protocol=tcp \
+    --enable-protocol=udp \
+    --enable-protocol=rtp \
+    --enable-protocol=rtmp \
+    --enable-protocol=rtmpt \
     --enable-hwaccels --disable-dxva2 \
     --enable-libopus \
     --enable-decoder=h264 \
@@ -161,6 +170,50 @@ for arch in "${arch_builds[@]}"; do
     --enable-demuxer=aac \
     --enable-demuxer=flac \
     --enable-demuxer=aiff \
+    --enable-demuxer=avi \
+    --enable-demuxer=flv \
+    --enable-demuxer=live_flv \
+    --enable-demuxer=mpegts \
+    --enable-demuxer=rtsp \
+    --enable-demuxer=rtp \
+    --enable-demuxer=sdp \
+    --enable-demuxer=image2 \
+    --enable-demuxer=image_png_pipe \
+    --enable-demuxer=image_jpeg_pipe \
+    --enable-demuxer=image_webp_pipe \
+    --enable-demuxer=image_bmp_pipe \
+    --enable-demuxer=gif \
+    --enable-demuxer=apng \
+    --enable-decoder=png \
+    --enable-decoder=apng \
+    --enable-decoder=mjpeg \
+    --enable-decoder=webp \
+    --enable-decoder=bmp \
+    --enable-decoder=gif \
+    --enable-parser=png \
+    --enable-parser=mjpeg \
+    --enable-parser=webp \
+    --enable-parser=bmp \
+    --enable-parser=gif \
+    --enable-decoder=vp8 \
+    --enable-decoder=vp9 \
+    --enable-filter=aformat \
+    --enable-filter=format \
+    --enable-filter=volume \
+    --enable-filter=atempo \
+    --enable-filter=asetrate \
+    --enable-filter=aresample \
+    --enable-filter=bass \
+    --enable-filter=treble \
+    --enable-filter=dynaudnorm \
+    --enable-filter=afade \
+    --enable-filter=hflip \
+    --enable-filter=vflip \
+    --enable-filter=transpose \
+    --enable-filter=lutyuv \
+    --enable-filter=hue \
+    --enable-filter=crop \
+    --enable-filter=setpts \
     --enable-muxer=ogg \
     --enable-muxer=opus \
     --enable-muxer=mp4 \
@@ -185,5 +238,8 @@ for arch in "${arch_builds[@]}"; do
     copy_libs "libvdpau" "artifacts"
   fi
 
-  copy_libs "FFmpeg" "artifacts" "avcodec" "avformat" "avutil" "swresample" --arch="$arch"
+  copy_libs "FFmpeg" "artifacts" "avcodec" "avfilter" "avformat" "avutil" "swresample" --arch="$arch"
+  if is_windows; then
+    cp "$sysroot_dir/lib/z.lib" "artifacts/lib/z.lib"
+  fi
 done
