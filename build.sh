@@ -97,6 +97,7 @@ for arch in "${arch_builds[@]}"; do
     --linux-macos-android="--extra-cflags='-fvisibility=hidden -ffunction-sections -fdata-sections -O2 -fomit-frame-pointer $(if is_macos; then echo -fno-common; fi)'" \
     --disable-programs --disable-doc \
     --enable-network --disable-everything \
+    --disable-schannel \
     --enable-runtime-cpudetect --enable-protocol=file \
     --enable-protocol=tcp \
     --enable-protocol=udp \
