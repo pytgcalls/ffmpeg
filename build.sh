@@ -20,6 +20,9 @@ fi
 
 if is_linux || is_windows; then
   build_and_install "nv-codec-headers" make --prefix="$sysroot_dir"
+  amf_version="$(dependency_version "AMF")"
+  mkdir -p "$sysroot_dir/include"
+  curl -sfL "https://github.com/GPUOpen-LibrariesAndSDKs/AMF/releases/download/$amf_version/AMF-headers-$amf_version.tar.gz" | tar xz -C "$sysroot_dir/include" --strip-components=1
 fi
 
 if is_windows; then
@@ -66,7 +69,8 @@ for arch in "${arch_builds[@]}"; do
         --disable-bzlib \
         --extra-ldflags=-pthread" \
     --windows="--target-os=win64 \
-        --toolchain=msvc" \
+        --toolchain=msvc \
+        --enable-d3d12va" \
     --macos="--target-os=darwin \
         --enable-videotoolbox \
         --enable-hwaccel=h264_videotoolbox \
@@ -93,7 +97,9 @@ for arch in "${arch_builds[@]}"; do
         --enable-hwaccel=h264_nvdec \
         --enable-hwaccel=hevc_nvdec \
         --enable-hwaccel=mpeg2_nvdec \
-        --enable-hwaccel=mpeg4_nvdec" \
+        --enable-hwaccel=mpeg4_nvdec \
+        --enable-nvenc \
+        --enable-amf" \
     --linux-macos-android="--extra-cflags='-fvisibility=hidden -ffunction-sections -fdata-sections -O2 -fomit-frame-pointer $(if is_macos; then echo -fno-common; fi)'" \
     --disable-programs --disable-doc \
     --enable-network --disable-everything \
@@ -159,6 +165,20 @@ for arch in "${arch_builds[@]}"; do
     --enable-decoder=aac_fixed \
     --enable-decoder=aac_latm \
     --enable-encoder=libopus \
+    --enable-encoder=h264_nvenc \
+    --enable-encoder=h264_amf \
+    --enable-encoder=h264_vaapi \
+    --enable-encoder=h264_d3d12va \
+    --enable-encoder=h264_videotoolbox \
+    --enable-encoder=hevc_nvenc \
+    --enable-encoder=hevc_amf \
+    --enable-encoder=hevc_vaapi \
+    --enable-encoder=hevc_d3d12va \
+    --enable-encoder=hevc_videotoolbox \
+    --enable-encoder=av1_nvenc \
+    --enable-encoder=av1_amf \
+    --enable-encoder=av1_vaapi \
+    --enable-encoder=av1_d3d12va \
     --enable-encoder=flac \
     --enable-encoder=aac \
     --enable-demuxer=h264 \
