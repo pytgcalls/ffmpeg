@@ -25,6 +25,7 @@ fi
 if is_windows; then
   build_and_install "zlib" cmake -G "Visual Studio 17 2022" -A x64 -DCMAKE_INSTALL_PREFIX="$sysroot_dir" -DZLIB_BUILD_EXAMPLES=OFF
   cp "$sysroot_dir/lib/zlibstatic.lib" "$sysroot_dir/lib/z.lib"
+  sed -i 's/^#ifdef HAVE_UNISTD_H/#if HAVE_UNISTD_H/' "$sysroot_dir/include/zconf.h"
 fi
 
 arch_builds=("default")
