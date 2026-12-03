@@ -125,6 +125,10 @@ for arch in "${arch_builds[@]}"; do
     --enable-decoder=mp2float \
     --enable-decoder=mpeg4 \
     --enable-decoder=hevc \
+    --enable-decoder=h264_amf \
+    --enable-decoder=hevc_amf \
+    --enable-decoder=av1_amf \
+    --enable-decoder=vp9_amf \
     --enable-decoder=msmpeg4v2 \
     --enable-decoder=msmpeg4v3 \
     --enable-decoder=opus \
@@ -179,6 +183,8 @@ for arch in "${arch_builds[@]}"; do
     --enable-encoder=av1_amf \
     --enable-encoder=av1_vaapi \
     --enable-encoder=av1_d3d12va \
+    --enable-encoder=vp8_vaapi \
+    --enable-encoder=vp9_vaapi \
     --enable-encoder=flac \
     --enable-encoder=aac \
     --enable-demuxer=h264 \
@@ -219,6 +225,7 @@ for arch in "${arch_builds[@]}"; do
     --enable-parser=gif \
     --enable-decoder=vp8 \
     --enable-decoder=vp9 \
+    --enable-decoder=av1 \
     --enable-filter=aformat \
     --enable-filter=format \
     --enable-filter=volume \
