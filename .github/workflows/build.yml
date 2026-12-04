@@ -80,6 +80,7 @@ jobs:
         shell: msys2 {0}
         run: |
           export PATH="$(dirname "$(cygpath -u "$cmake_path")"):$PATH"
+          export PATH="$PATH:/c/Program Files/LLVM/bin"
           bash build.sh
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
