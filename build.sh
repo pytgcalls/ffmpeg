@@ -99,6 +99,7 @@ for arch in "${arch_builds[@]}"; do
         --enable-hwaccel=mpeg2_nvdec \
         --enable-hwaccel=mpeg4_nvdec \
         --enable-nvenc \
+        --enable-cuda-llvm \
         --enable-amf" \
     --linux-macos-android="--extra-cflags='-fvisibility=hidden -ffunction-sections -fdata-sections -O2 -fomit-frame-pointer $(if is_macos; then echo -fno-common; fi)'" \
     --disable-programs --disable-doc \
@@ -243,6 +244,12 @@ for arch in "${arch_builds[@]}"; do
     --enable-filter=hue \
     --enable-filter=crop \
     --enable-filter=setpts \
+    --enable-filter=scale_vaapi \
+    --enable-filter=scale_cuda \
+    --enable-filter=scale_d3d11 \
+    --enable-filter=scale_d3d12 \
+    --enable-filter=vpp_amf \
+    --enable-filter=scale_vt \
     --enable-muxer=ogg \
     --enable-muxer=opus \
     --enable-muxer=mp4 \
@@ -267,7 +274,7 @@ for arch in "${arch_builds[@]}"; do
     copy_libs "libvdpau" "artifacts"
   fi
 
-  copy_libs "FFmpeg" "artifacts" "avcodec" "avfilter" "avformat" "avutil" "swresample" --arch="$arch"
+  copy_libs "FFmpeg" "artifacts" "avcodec" "avfilter" "avformat" "avutil" "swresample" "swscale" --arch="$arch"
   if is_windows; then
     cp "$sysroot_dir/lib/z.lib" "artifacts/lib/z.lib"
   fi
