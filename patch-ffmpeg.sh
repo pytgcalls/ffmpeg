@@ -1,3 +1,4 @@
 function patch_ffmpeg() {
   perl -pi -e 's/require_pkg_config libplacebo "libplacebo >= 7.351.0" libplacebo\/vulkan.h pl_vulkan_create/{ test_pkg_config_cpp libplacebo "libplacebo >= 7.351.0" libplacebo\/vulkan.h "defined PL_API_VER" && add_cflags \$libplacebo_cflags || die "ERROR: libplacebo not found"; }/' configure
+  perl -0pi -e 's/(    char \*colour_matrix_string;\n)/$1    enum AVPixelFormat format;\n/; s/hw_frame_ctx_out->sw_format = hw_frame_ctx_in->sw_format;/hw_frame_ctx_out->sw_format = s->format != AV_PIX_FMT_NONE ? s->format : hw_frame_ctx_in->sw_format;/; s/(            OFFSET\(colour_transfer_string\),  AV_OPT_TYPE_STRING, \{ \.str = NULL \}, \.flags = FLAGS \},\n)/$1    { "format", "Output pixel format",\n            OFFSET(format), AV_OPT_TYPE_PIXEL_FMT, { .i64 = AV_PIX_FMT_NONE }, -1, INT_MAX, .flags = FLAGS },\n/' libavfilter/vf_scale_vt.c
 }
