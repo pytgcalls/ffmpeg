@@ -75,7 +75,6 @@ if is_linux || is_windows; then
   build_and_install "libplacebo" meson-static \
     --update-submodules \
     --prefix="$sysroot_dir" \
-    -Dprefer_static=true \
     -Db_staticpic=true \
     -Dvulkan-sdk="$(to_windows "$sysroot_dir")" \
     -Dvulkan=enabled \
@@ -91,7 +90,8 @@ if is_linux || is_windows; then
     -Dxxhash=disabled \
     -Ddemos=false \
     -Dtests=false \
-    --linux="-Dc_args='-I$sysroot_dir/include -fvisibility=hidden -ffunction-sections -fdata-sections' \
+    --linux="-Dprefer_static=true \
+        -Dc_args='-I$sysroot_dir/include -fvisibility=hidden -ffunction-sections -fdata-sections' \
         -Dcpp_args='$(libcxx_flags) -I$sysroot_dir/include -fvisibility=hidden -ffunction-sections -fdata-sections' \
         -Dcpp_link_args=-nostdlib++" \
     --windows="-Db_vscrt=mt \
