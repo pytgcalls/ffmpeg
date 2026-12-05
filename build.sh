@@ -88,10 +88,11 @@ if is_linux || is_windows; then
     -Ddemos=false \
     -Dtests=false \
     --linux="-Dc_args='-I$sysroot_dir/include -fvisibility=hidden -ffunction-sections -fdata-sections' \
-        -Dcpp_args='$(libcxx_flags) -I$sysroot_dir/include -fvisibility=hidden -ffunction-sections -fdata-sections'" \
+        -Dcpp_args='$(libcxx_flags) -I$sysroot_dir/include -fvisibility=hidden -ffunction-sections -fdata-sections' \
+        -Dcpp_link_args=-nostdlib++" \
     --windows="-Db_vscrt=mt \
-        -Dc_args='-I$(cygpath -m "$sysroot_dir/include")' \
-        -Dcpp_args='$(libcxx_flags_win) -I$(cygpath -m "$sysroot_dir/include")'"
+        -Dc_args='-I$(mixed_path "$sysroot_dir/include")' \
+        -Dcpp_args='$(libcxx_flags_win) -I$(mixed_path "$sysroot_dir/include")'"
   unset CC CXX
 fi
 
