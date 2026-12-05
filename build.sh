@@ -67,7 +67,7 @@ if is_linux || is_windows; then
     msvc_cross_file="$MESON_CROSS_FILE"
     MESON_CROSS_FILE="$BUILD_KIT_DIR/clang-cl.ini"
     sed -e "s|^c = .*|c = '$(mixed_path "$CLANG_BIN/clang-cl.exe")'|" \
-        -e "s|^cpp = .*|cpp = '$(mixed_path "$CLANG_BIN/clang-cl.exe")'|" \
+        -e "s|^cpp = .*|cpp = '$(mixed_path "$CLANG_BIN/clang-cl.exe")'\\nwindres = '$(mixed_path "$WINDOWS_KITS_BASE_PATH/bin/$WINDOWS_KITS_VERSION/x64/rc.exe")'|" \
         "$msvc_cross_file" > "$MESON_CROSS_FILE"
   else
     export CC=clang CXX=clang++
@@ -177,7 +177,7 @@ for arch in "${arch_builds[@]}"; do
         --enable-amf \
         --enable-vulkan \
         --enable-libplacebo \
-        --extra-cflags=-I$(to_windows "$DEFAULT_BUILD_FOLDER/libplacebo/3rdparty/Vulkan-Headers/include")" \
+        --extra-cflags=-I$(mixed_path "$DEFAULT_BUILD_FOLDER/libplacebo/3rdparty/Vulkan-Headers/include")" \
     --linux-macos-android="--extra-cflags='-fvisibility=hidden -ffunction-sections -fdata-sections -O2 -fomit-frame-pointer $(if is_macos; then echo -fno-common; fi)'" \
     --disable-programs --disable-doc \
     --enable-network --disable-everything \
