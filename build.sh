@@ -64,7 +64,11 @@ if is_linux || is_windows; then
         -DCMAKE_CXX_FLAGS='$(libcxx_flags_win)'"
 
   if is_windows; then
-    export CC=clang-cl CXX=clang-cl
+    msvc_cross_file="$MESON_CROSS_FILE"
+    MESON_CROSS_FILE="$BUILD_KIT_DIR/clang-cl.ini"
+    sed -e "s|^c = .*|c = '$(mixed_path "$CLANG_BIN/clang-cl.exe")'|" \
+        -e "s|^cpp = .*|cpp = '$(mixed_path "$CLANG_BIN/clang-cl.exe")'|" \
+        "$msvc_cross_file" > "$MESON_CROSS_FILE"
   else
     export CC=clang CXX=clang++
   fi
@@ -93,7 +97,11 @@ if is_linux || is_windows; then
     --windows="-Db_vscrt=mt \
         -Dc_args='-I$(mixed_path "$sysroot_dir/include")' \
         -Dcpp_args='$(libcxx_flags_win) -I$(mixed_path "$sysroot_dir/include")'"
-  unset CC CXX
+  if is_windows; then
+    MESON_CROSS_FILE="$msvc_cross_file"
+  else
+    unset CC CXX
+  fi
 fi
 
 arch_builds=("default")
