@@ -5,7 +5,14 @@ require xcode
 require venv
 require ndk
 
+if is_windows; then
+  require clang-23
+fi
+
 import patch-opus.sh
+import patch-glslang.sh
+import patch-ffmpeg.sh
+import setup-libcxx.sh
 import libraries.properties
 import libraries.properties from "github.com/pytgcalls/mesa"
 import meson from python3
@@ -31,6 +38,63 @@ if is_windows; then
   sed -i 's/^#ifdef HAVE_UNISTD_H/#if HAVE_UNISTD_H/' "$sysroot_dir/include/zconf.h"
 fi
 
+if is_linux || is_windows; then
+  build_and_install "libcxx" clone
+  build_and_install "buildtools" clone
+  cp "$DEFAULT_BUILD_FOLDER/buildtools/third_party/libc++/__config_site" "$DEFAULT_BUILD_FOLDER/libcxx/include/"
+  cp "$DEFAULT_BUILD_FOLDER/buildtools/third_party/libc++/__assertion_handler" "$DEFAULT_BUILD_FOLDER/libcxx/include/"
+
+  build_and_install "glslang" cmake-static \
+    --setup-commands="patch_glslang" \
+    -DCMAKE_INSTALL_PREFIX="$sysroot_dir" \
+    -DCMAKE_INSTALL_LIBDIR=lib \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+    -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
+    -DENABLE_OPT=OFF \
+    -DGLSLANG_TESTS=OFF \
+    -DENABLE_GLSLANG_BINARIES=OFF \
+    -DENABLE_HLSL=OFF \
+    -DENABLE_SPVREMAPPER=OFF \
+    -DGLSLANG_ENABLE_INSTALL=ON \
+    --linux="-DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+        -DCMAKE_CXX_FLAGS='$(libcxx_flags) -fvisibility=hidden -ffunction-sections -fdata-sections'" \
+    --windows="-G 'NMake Makefiles' -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl \
+        -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded \
+        -DCMAKE_CXX_FLAGS='$(libcxx_flags_win)'"
+
+  if is_windows; then
+    export CC=clang-cl CXX=clang-cl
+  else
+    export CC=clang CXX=clang++
+  fi
+  build_and_install "libplacebo" meson-static \
+    --update-submodules \
+    --prefix="$sysroot_dir" \
+    -Dprefer_static=true \
+    -Db_staticpic=true \
+    -Dvulkan-sdk="$(to_windows "$sysroot_dir")" \
+    -Dvulkan=enabled \
+    -Dvk-proc-addr=disabled \
+    -Dglslang=enabled \
+    -Dshaderc=disabled \
+    -Dopengl=disabled \
+    -Dd3d11=disabled \
+    -Dlcms=disabled \
+    -Ddovi=disabled \
+    -Dlibdovi=disabled \
+    -Dunwind=disabled \
+    -Dxxhash=disabled \
+    -Ddemos=false \
+    -Dtests=false \
+    --linux="-Dc_args='-I$sysroot_dir/include -fvisibility=hidden -ffunction-sections -fdata-sections' \
+        -Dcpp_args='$(libcxx_flags) -I$sysroot_dir/include -fvisibility=hidden -ffunction-sections -fdata-sections'" \
+    --windows="-Db_vscrt=mt \
+        -Dc_args='-I$(cygpath -m "$sysroot_dir/include")' \
+        -Dcpp_args='$(libcxx_flags_win) -I$(cygpath -m "$sysroot_dir/include")'"
+  unset CC CXX
+fi
+
 arch_builds=("default")
 
 if is_android; then
@@ -53,6 +117,7 @@ for arch in "${arch_builds[@]}"; do
     build_and_install "opus" configure --prefix="$sysroot_dir"
   fi
   build_and_install "FFmpeg" configure-static \
+    --setup-commands="patch_ffmpeg" \
     --linux="--target-os=linux \
         --enable-vaapi \
         --enable-vdpau \
@@ -100,7 +165,10 @@ for arch in "${arch_builds[@]}"; do
         --enable-hwaccel=mpeg4_nvdec \
         --enable-nvenc \
         --enable-cuda-llvm \
-        --enable-amf" \
+        --enable-amf \
+        --enable-vulkan \
+        --enable-libplacebo \
+        --extra-cflags=-I$(to_windows "$DEFAULT_BUILD_FOLDER/libplacebo/3rdparty/Vulkan-Headers/include")" \
     --linux-macos-android="--extra-cflags='-fvisibility=hidden -ffunction-sections -fdata-sections -O2 -fomit-frame-pointer $(if is_macos; then echo -fno-common; fi)'" \
     --disable-programs --disable-doc \
     --enable-network --disable-everything \
@@ -250,6 +318,7 @@ for arch in "${arch_builds[@]}"; do
     --enable-filter=scale_d3d12 \
     --enable-filter=vpp_amf \
     --enable-filter=scale_vt \
+    --enable-filter=libplacebo \
     --enable-muxer=ogg \
     --enable-muxer=opus \
     --enable-muxer=mp4 \
@@ -275,6 +344,10 @@ for arch in "${arch_builds[@]}"; do
   fi
 
   copy_libs "FFmpeg" "artifacts" "avcodec" "avfilter" "avformat" "avutil" "swresample" "swscale" --arch="$arch"
+  if is_linux || is_windows; then
+    copy_libs "libplacebo" "artifacts" "placebo"
+    copy_libs "glslang" "artifacts" "glslang" "glslang-default-resource-limits" "SPIRV" "MachineIndependent" "OSDependent" "GenericCodeGen"
+  fi
   if is_windows; then
     cp "$sysroot_dir/lib/z.lib" "artifacts/lib/z.lib"
   fi
