@@ -113,6 +113,11 @@ if is_android; then
     "arm64-v8a"
     "armv7-a"
   )
+elif is_ios; then
+  arch_builds=(
+    "arm64"
+    "arm64-simulator"
+  )
 fi
 
 for arch in "${arch_builds[@]}"; do
@@ -122,6 +127,11 @@ for arch in "${arch_builds[@]}"; do
     build_and_install "opus" cmake -DCMAKE_TOOLCHAIN_FILE="$(android_tool toolchain)" \
         -DANDROID_ABI="$(normalize_arch "$arch" "fancy")" --setup-commands="patch_opus" --prefix="$sysroot_dir" \
         -DCMAKE_C_FLAGS="-O2 -fvisibility=hidden -ffunction-sections -fdata-sections -g -fno-omit-frame-pointer"
+  elif is_ios; then
+    build_and_install "opus" cmake -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_SYSTEM_PROCESSOR=arm64 \
+        -DCMAKE_OSX_SYSROOT="$(ios_tool sdk "$arch")" -DCMAKE_OSX_ARCHITECTURES=arm64 \
+        -DCMAKE_OSX_DEPLOYMENT_TARGET="$IOS_DEPLOYMENT_TARGET" --prefix="$sysroot_dir" \
+        -DCMAKE_C_FLAGS="-O2 -fvisibility=hidden -ffunction-sections -fdata-sections"
   else
     build_and_install "opus" configure --prefix="$sysroot_dir"
   fi
@@ -165,6 +175,20 @@ for arch in "${arch_builds[@]}"; do
         --disable-x86asm \
         $(if [[ "$arch" == "x86" || "$arch" == "x86_64" ]]; then echo "--disable-asm"; fi) \
         $(if [[ "$arch" == "arm64-v8a" || "$arch" == "armv7-a" ]]; then echo "--enable-neon"; fi)" \
+    --ios="--target-os=darwin \
+        --enable-cross-compile \
+        --arch=aarch64 \
+        --cc='$(ios_tool cc "$arch") -target $(ios_tool target "$arch")' \
+        --cxx='$(ios_tool cxx "$arch") -target $(ios_tool target "$arch")' \
+        --ar=$(ios_tool ar "$arch") \
+        --nm=$(ios_tool nm "$arch") \
+        --ranlib=$(ios_tool ranlib "$arch") \
+        --strip=$(ios_tool strip "$arch") \
+        --sysroot=$(ios_tool sysroot "$arch") \
+        --enable-videotoolbox \
+        --enable-hwaccel=h264_videotoolbox \
+        --enable-hwaccel=hevc_videotoolbox \
+        --extra-ldflags='-lbz2 -lz'" \
     --linux-windows="--enable-ffnvcodec \
         --enable-nvdec \
         --enable-cuvid \
@@ -178,7 +202,7 @@ for arch in "${arch_builds[@]}"; do
         --enable-vulkan \
         --enable-libplacebo \
         --extra-cflags=-I$(mixed_path "$DEFAULT_BUILD_FOLDER/libplacebo/3rdparty/Vulkan-Headers/include")" \
-    --linux-macos-android="--extra-cflags='-fvisibility=hidden -ffunction-sections -fdata-sections -O2 -fomit-frame-pointer $(if is_macos; then echo -fno-common; fi)'" \
+    --linux-macos-android-ios="--extra-cflags='-fvisibility=hidden -ffunction-sections -fdata-sections -O2 -fomit-frame-pointer $(if is_apple; then echo -fno-common; fi)'" \
     --disable-programs --disable-doc \
     --enable-network --disable-everything \
     --disable-schannel \

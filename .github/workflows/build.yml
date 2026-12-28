@@ -31,6 +31,8 @@ jobs:
             host: ubuntu-24.04-arm
           - name: android
             host: ubuntu-latest
+          - name: ios
+            host: macos-latest
           - name: macos-arm64
             host: macos-latest
           - name: windows-x86_64
@@ -82,6 +84,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Build FFmpeg (iOS)
+        if: matrix.platform.name == 'ios'
+        run: bash build.sh --platform="ios"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build FFmpeg (Windows)
         if: matrix.platform.name == 'windows-x86_64'
         shell: msys2 {0}
@@ -99,7 +107,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Prepare for artifact (Linux, macOS and Android)
+      - name: Prepare for artifact (Linux, macOS, iOS and Android)
         if: matrix.platform.name != 'windows-x86_64'
         run: |
           tar -czvf ffmpeg.${{ matrix.platform.name }}.tar.gz artifacts
@@ -109,7 +117,7 @@ jobs:
         run: |
           Compress-Archive -Path artifacts -DestinationPath ffmpeg.${{ matrix.platform.name }}.zip
 
-      - name: Upload artifact (Linux, macOS and Android)
+      - name: Upload artifact (Linux, macOS, iOS and Android)
         uses: actions/upload-artifact@v7
         if: matrix.platform.name != 'windows-x86_64'
         with:
@@ -151,6 +159,9 @@ jobs:
       - uses: ./.github/actions/download
         with:
           platform: android
+      - uses: ./.github/actions/download
+        with:
+          platform: ios
       - name: Env to output
         run: |
           echo "package_paths<<EOF" >> $GITHUB_OUTPUT
