@@ -70,7 +70,8 @@ if is_linux || is_windows; then
         -e "s|^cpp = .*|cpp = '$(mixed_path "$CLANG_BIN/clang-cl.exe")'\\nwindres = '$(mixed_path "$WINDOWS_KITS_BASE_PATH/bin/$WINDOWS_KITS_VERSION/x64/rc.exe")'|" \
         "$msvc_cross_file" > "$MESON_CROSS_FILE"
   else
-    export CC=clang CXX=clang++
+    default_ldflags="$LDFLAGS"
+    export CC=clang CXX=clang++ LDFLAGS="${LDFLAGS//-static-libstdc++/}"
   fi
   build_and_install "libplacebo" meson-static \
     --update-submodules \
@@ -101,6 +102,7 @@ if is_linux || is_windows; then
     MESON_CROSS_FILE="$msvc_cross_file"
   else
     unset CC CXX
+    export LDFLAGS="$default_ldflags"
   fi
 fi
 
